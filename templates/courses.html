@@ -2,7 +2,7 @@
 {% block content %}
 <section><small>EDULINK &nbsp; / &nbsp; LEARNING LIBRARY</small>
 <h1>{{ title }}</h1>
-{% if page %}
+{% if page is not None %}
 <form class="row">
 <input name="q" value="{{ q }}" aria-label="Course title" placeholder="Search by course title">
 <select name="category" aria-label="Category"><option value="">All categories</option>
@@ -16,5 +16,5 @@
 {{ page.number }} / {{ page.paginator.num_pages }}
 {% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&category={{ category|urlencode }}">Next →</a>{% endif %}
 </div>{% endif %}
-{% if not page %}<h2>★ Favorites</h2>{% include 'cards.html' with items=favorites %}{% endif %}
+{% if page is None %}<h2>★ Favorites</h2>{% include 'cards.html' with items=favorites %}{% endif %}
 {% endblock %}
