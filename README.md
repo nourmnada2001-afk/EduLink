@@ -45,7 +45,7 @@ Confirm the vendor is mysql. Open http://127.0.0.1:8000/. Run seed once on an em
 | tutor | /login/ | Open Dashboard, add availability and accept requests under Bookings |
 | admin | /admin/ | Select tutor profiles and run Approve selected tutors |
 
-The hosted tutor is approved. Local credentials differ from hosted credentials. Provide access through a private channel. Refresh availability before demonstrating. The seed command creates seven courses with text exercises and one slot per day for seven days.
+**Examiner access:** The hosted passwords for all three usernames are on page 1 of the private project report, under “Demo access for the examiner”. The approved teacher signs in as `tutor`. Local credentials differ from the hosted credentials. Refresh availability before demonstrating. The seed command creates seven courses with text exercises and one slot per day for seven days.
 
 ## REST API
 
