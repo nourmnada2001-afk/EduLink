@@ -5,7 +5,7 @@ Instructor: Eng. Alaa Emad Al-Hout
 Student: Mohammed Mahmoud Abu Nada  
 University ID: 220232273  
 Website: [Add the live PythonAnywhere URL after deployment]  
-Source: [Add the GitHub repository URL after publishing]
+Source: https://github.com/nourmnada2001-afk/EduLink
 
 ## 1. Purpose
 EduLink connects self-paced learning with private tutoring. A student can finish a lesson independently or open the instructor’s calendar directly from the lesson. Course prices and hourly rates help students compare options.
@@ -31,6 +31,6 @@ Other changes are rejected. A student can review their own completed booking onc
 ## 5. Implementation and verification
 The accounts, courses, tutoring and api applications share Django ORM models. Function-based views render inherited templates with CSRF-protected forms. DRF provides two public course endpoints and a student booking endpoint. MySQL is configured for development. The PythonAnywhere configuration uses SQLite and disables debug. See README for setup, API examples and demo account generation.
 
-The automated suite checks role and ownership restrictions, tutor visibility, progress, slot validation, booking transitions, cancellation, reviews and REST responses. The suite passed with the SQLite hosting configuration. Local MySQL and live hosting still require verification.
+The automated suite checks role and ownership restrictions, tutor visibility, progress, slot validation, booking transitions, cancellation, reviews and REST responses. All ten tests passed locally with MySQL and separately with the SQLite hosting configuration. Live hosting still requires verification.
 
 ![Entity relationships](ERD.svg)

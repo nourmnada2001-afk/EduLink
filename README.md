@@ -49,7 +49,7 @@ Repeat the same POST for 400. Non-students receive 403. Hidden courses return 40
 [Editable draw.io diagram](docs/EduLink.drawio). Completed lessons is Django's implicit join table. User is Django's built-in auth model. A slot can have many historical cancellations and only one active booking.
 
 ## GitHub and PythonAnywhere
-1. The outer archive contains a Git bundle and a working source folder. To preserve history, run `git clone EduLink.bundle EduLink-repo` from the outer directory. Work in the clone. Update documentation and commit your own changes. Create an empty GitHub repository. Run `git remote rename origin bundle`, `git remote add origin YOUR_GITHUB_URL`, then `git push -u origin main`. Keep credentials and database files private.
+1. Clone this repository with `git clone https://github.com/nourmnada2001-afk/EduLink.git`. Use an authorized GitHub account for private access. Keep credentials and database files private.
 2. In a PythonAnywhere Bash console clone your GitHub repository as ~/EduLink. Create a virtual environment with a supported Python 3.12 interpreter. Activate it and change to ~/EduLink. Install packages from requirements.txt. The hosted database uses SQLite, so mysqlclient can be skipped there with `grep -v '^mysqlclient' requirements.txt > /tmp/edu-requirements.txt && pip install -r /tmp/edu-requirements.txt`.
 3. Copy .env.example to .env. Generate a different SECRET_KEY, set HOSTED=1 and ALLOWED_HOSTS to the exact assigned hostname without protocol. This disables debug. Run `python manage.py migrate`, `python manage.py seed` and `python manage.py collectstatic --noinput`.
 4. Configure a manual Python web app with the same interpreter and virtualenv. Use the following WSGI entry, replacing USERNAME:
