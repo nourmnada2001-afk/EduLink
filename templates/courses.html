@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<section><small>EDULINK &nbsp; / &nbsp; LEARNING LIBRARY</small>
+<h1>{{ title }}</h1>
+{% if page %}
+<form class="row">
+<input name="q" value="{{ q }}" aria-label="Course title" placeholder="Search by course title">
+<select name="category" aria-label="Category"><option value="">All categories</option>
+{% for cat in categories %}<option value="{{ cat.pk }}" {% if category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+</select><button>Search ↗</button></form>
+{% endif %}</section>
+{% include 'cards.html' %}
+{% if page.has_other_pages %}
+<div class="row">
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&category={{ category|urlencode }}">← Previous</a>{% endif %}
+{{ page.number }} / {{ page.paginator.num_pages }}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&category={{ category|urlencode }}">Next →</a>{% endif %}
+</div>{% endif %}
+{% if not page %}<h2>★ Favorites</h2>{% include 'cards.html' with items=favorites %}{% endif %}
+{% endblock %}

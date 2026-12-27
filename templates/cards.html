@@ -1,0 +1,10 @@
+<div class="grid">
+{% for c in items %}
+<article>
+<small>{{ c.category }} · {{ c.level }}</small>
+<h2><a href="{% url 'detail' c.pk %}">{{ c.title }} ↗</a></h2>
+<p>{{ c.description|truncatewords:18 }}</p>
+<div class="row"><span>{{ c.tutor }} · {{ c.lessons.count }} lessons</span><b>${{ c.price }}</b></div>
+</article>
+{% empty %}<p>No courses here yet.</p>{% endfor %}
+</div>

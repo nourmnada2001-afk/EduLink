@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+<small>{{ course.category }} · {{ course.level }} · ${{ course.price }}</small>
+<h1>{{ course.title }}</h1>
+<p>{{ course.description }}</p>
+<div class="row">
+<a href="{% url 'person' course.tutor_id %}">Meet {{ course.tutor }} ↗</a>
+{% if user.profile.role == 'student' or not user.is_authenticated %}
+{% if not enrollment %}<form method="post" action="{% url 'enroll' course.pk %}">{% csrf_token %}<button>Enroll</button></form>{% endif %}
+<form method="post" action="{% url 'favorite' course.pk %}">{% csrf_token %}<button>{{ saved|yesno:"★ Saved,☆ Save" }}</button></form>
+{% endif %}
+</div></section>
+<article><h2>Course outline</h2>
+{% if enrollment %}<progress max="100" value="{{ enrollment.progress }}"></progress> {{ enrollment.progress }}% completed{% endif %}
+{% for lesson in course.lessons.all %}
+<p>{{ lesson.order }} · {% if enrollment %}<a href="{% url 'study' lesson.pk %}">{{ lesson }}</a> {% if lesson in enrollment.completed_lessons.all %}✓{% endif %}{% else %}{{ lesson }}{% endif %}</p>
+{% empty %}<p>Lessons coming soon.</p>{% endfor %}
+</article>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load stars %}
+{% block content %}
+<section><small>{{ person.score|rating_stars }}</small><h1>{{ person }}</h1>
+{{ person.profile.specialization }} · ${{ person.profile.hourly_rate }}/hour</section>
+<h2>Open sessions · Gaza time</h2>
+{% for s in slots %}
+<article><h3>{{ s.date|date:"D, d M Y" }} · {{ s.start_time|time:"H:i" }} – {{ s.end_time|time:"H:i" }}</h3>
+{% if user.profile.role == 'student' or not user.is_authenticated %}
+<form class="row" method="post" action="{% url 'book' s.pk %}">{% csrf_token %}
+<input name="note" maxlength="300" placeholder="What would you like to cover?" aria-label="Note"><button>Book session</button></form>
+{% endif %}</article>
+{% empty %}<p>No open sessions.</p>{% endfor %}
+<h2>Reviews</h2>
+{% for r in reviews %}<article><small>{{ r.rating|rating_stars }}</small><p>{{ r.comment }}</p></article>{% empty %}<p>No reviews yet.</p>{% endfor %}
+{% endblock %}

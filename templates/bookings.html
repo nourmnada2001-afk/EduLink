@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>My bookings</h1>
+{% for b in items %}
+<article>
+<small>{{ b.status|upper }}</small>
+<h3>{{ b.slot }} · Student {{ b.student }}</h3>
+<p>{{ b.note }}</p>
+<form class="row" method="post" action="{% url 'change' b.pk %}">{% csrf_token %}
+{% if b.status == 'pending' %}
+{% if user.profile.role == 'tutor' %}<button name="status" value="confirmed">Accept</button>{% endif %}
+<button name="status" value="cancelled">Cancel</button>
+{% elif b.status == 'confirmed' %}
+{% if now < b.slot.start %}<button name="status" value="cancelled">Cancel</button>
+{% elif user.profile.role == 'tutor' and now >= b.slot.end %}<button name="status" value="done">Mark finished</button>{% endif %}
+{% elif b.status == 'done' and not b.review and user.profile.role == 'student' %}
+<a href="{% url 'review' b.pk %}">Write review →</a>
+{% endif %}
+</form></article>
+{% empty %}<p>No bookings yet.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% load stars %}
+{% block content %}
+<section><small>PRIVATE SESSIONS</small><h1>Find a tutor</h1></section>
+<div class="grid">
+{% for p in people %}
+<article><small>{{ p.score|rating_stars }}</small><h2><a href="{% url 'person' p.pk %}">{{ p }} ↗</a></h2>
+<p>{{ p.profile.specialization }} · ${{ p.profile.hourly_rate }}/hour</p></article>
+{% empty %}<p>No approved tutors yet.</p>{% endfor %}
+</div>
+{% endblock %}
