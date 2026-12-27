@@ -1,61 +1,97 @@
 # EduLink
-Advanced Web Programming · Islamic University of Gaza · 2026–2027
 
-Students study courses in order and book one-to-one sessions with approved tutors. A tutor can prepare drafts while waiting for approval. Administrators manage categories and approvals at /admin/. Prices are informational. No payment provider is required.
+[Live website](https://noorabunada.pythonanywhere.com/) · [Source](https://github.com/nourmnada2001-afk/EduLink) · [Project guide](docs/Documentation.md) · [Arabic walkthrough](docs/شرح.md)
 
-## Local setup (Windows, Python 3.12 and MySQL 8)
-Run these statements as a MySQL administrator, replacing the example password with a new local password.
+Students work through ordered lessons and can request a private session from the lesson page. Tutors manage their courses and availability. Staff approve tutors and moderate the catalogue. Prices are informational. Lessons support text and optional recording links.
+
+## Local setup on Windows
+
+Use Python 3.12, MySQL Server 8.4 and a running local MySQL service on 127.0.0.1:3306. In MySQL Workbench, create a local account named edulink for host 127.0.0.1 with a private password. As an administrator, run the following for a fresh installation. The second grant lets Django create and remove its disposable test database. Use a dedicated test schema with no valuable data.
+
 ```sql
 CREATE DATABASE edulink CHARACTER SET utf8mb4;
-CREATE USER 'edulink'@'127.0.0.1' IDENTIFIED BY 'replace-this-password';
 GRANT ALL ON edulink.* TO 'edulink'@'127.0.0.1';
-GRANT ALL ON test_edulink.* TO 'edulink'@'127.0.0.1';
+GRANT ALL ON `test\_edulink`.* TO 'edulink'@'127.0.0.1';
 ```
-From the directory containing manage.py in PowerShell:
+
+Clone the repository or extract the supplied source. Open PowerShell in the folder containing manage.py.
+
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-.\.venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(55))"
+python -c "import secrets; print(secrets.token_urlsafe(55))"
 ```
-Paste the generated value into SECRET_KEY in .env. Set DB_PASSWORD to the local password. Keep HOSTED=0. Never commit .env.
+
+Copy the generated value into SECRET_KEY in your private .env. Set DB_PASSWORD to the local account password and retain DB_NAME=edulink, DB_USER=edulink and HOSTED=0. Keep existing .env files intact. In PyCharm select the interpreter under .venv. If activation is blocked, use .\.venv\Scripts\python.exe for each Python command.
+
 ```powershell
-.\.venv\Scripts\python manage.py migrate
-.\.venv\Scripts\python manage.py seed
-.\.venv\Scripts\python manage.py test
-.\.venv\Scripts\python manage.py runserver
+python manage.py shell -c "from django.db import connection; print(connection.vendor, connection.mysql_version)"
+python manage.py check
+python manage.py migrate
+python manage.py test
+python manage.py seed
+python manage.py runserver
 ```
-Visit http://127.0.0.1:8000/. In PyCharm choose the same virtual environment.
+
+Confirm the vendor is mysql. Open http://127.0.0.1:8000/. Run seed once on an empty user database only. It prints random credentials to the terminal. Keep these private. Never commit a database, .env, terminal log or login file.
 
 ## Demo accounts
-Run seed once on a database without users. It creates **admin** (admin panel), **tutor** (approved) and **student**. Each password is random and printed once. Save these privately and send the three logins directly to the examiner. Reset a password with `python manage.py changepassword student` if needed. Seven example courses contain short text exercises. Tutors can add recording URLs. Demo slots cover the next seven days in Gaza time. Add fresh slots before presenting.
+
+| Username | Start here | Try |
+|---|---|---|
+| student | /login/ | Enroll, mark lessons, book a future slot and review a completed booking |
+| tutor | /login/ | Open Dashboard, add availability and accept requests under Bookings |
+| admin | /admin/ | Select tutor profiles and run Approve selected tutors |
+
+The hosted tutor is approved. Local credentials differ from hosted credentials. Provide access through a private channel. Refresh availability before demonstrating. The seed command creates seven courses with text exercises and one slot per day for seven days.
 
 ## REST API
-Public GET /api/courses/ returns published courses from approved tutors. GET /api/courses/1/ includes an ordered preview (id, title, order). Full lesson text and video links require enrollment. Replace sample IDs with actual IDs.
 
-Sign in as student and open /api/bookings/ in the browser. GET lists only your bookings. Use the browsable API's raw JSON POST form with an available slot ID (visible in the tutor page's booking form action, e.g. /book/1/).
+Public reads from PowerShell, without a session:
+
+```powershell
+$base = 'https://noorabunada.pythonanywhere.com'
+$courses = Invoke-RestMethod "$base/api/courses/"
+$courses
+Invoke-RestMethod "$base/api/courses/$($courses[0].id)/"
+```
+
+GET /api/courses/ returns published courses by approved active tutors. GET /api/courses/{id}/ adds an ordered lessons array containing id, title and order. Hidden or missing courses return 404. Lesson text and recording links require enrollment.
+
+For booking examples, sign in as **student** in the same browser. Open /api/bookings/ for GET. An empty account returns [] with 200. To create a booking, choose a future slot from a tutor page. Inspect the booking form action /book/{slot_id}/ for its ID. In the DRF browser choose raw application/json and POST the following with the actual slot ID. This reserves a real slot. Use local demo data for practice.
+
 ```json
 {"slot":1,"note":"Can we review lists?"}
 ```
-Example 201 response:
+
+Illustrative 201 response. GET returns an array of the student's records in this shape.
+
 ```json
-{"id":1,"slot":1,"note":"Can we review lists?","status":"pending"}
+{"id":12,"slot":1,"note":"Can we review lists?","status":"pending"}
 ```
-Repeat the same POST for 400. Non-students receive 403. Hidden courses return 404. Session authentication requires CSRF on POST. Basic authentication is also supported by DRF over HTTPS.
+
+Session POST requires CSRF. Only slot and optional note (up to 300 characters) are accepted. Duplicate, past, hidden or invalid slots return 400. Guests, tutors and staff receive 403 on bookings. Change status through the web Bookings page.
 
 ## Database
-![EduLink relationships](docs/ERD.svg)
 
-[Editable draw.io diagram](docs/EduLink.drawio). Completed lessons is Django's implicit join table. User is Django's built-in auth model. A slot can have many historical cancellations and only one active booking.
+![EduLink entity relationships](docs/ERD.svg)
 
-## GitHub and PythonAnywhere
-1. Clone this repository with `git clone https://github.com/nourmnada2001-afk/EduLink.git`. Use an authorized GitHub account for private access. Keep credentials and database files private.
-2. In a PythonAnywhere Bash console clone your GitHub repository as ~/EduLink. Create a virtual environment with a supported Python 3.12 interpreter. Activate it and change to ~/EduLink. Install packages from requirements.txt. The hosted database uses SQLite, so mysqlclient can be skipped there with `grep -v '^mysqlclient' requirements.txt > /tmp/edu-requirements.txt && pip install -r /tmp/edu-requirements.txt`.
-3. Copy .env.example to .env. Generate a different SECRET_KEY, set HOSTED=1 and ALLOWED_HOSTS to the exact assigned hostname without protocol. This disables debug. Run `python manage.py migrate`, `python manage.py seed` and `python manage.py collectstatic --noinput`.
-4. Configure a manual Python web app with the same interpreter and virtualenv. Use the following WSGI entry, replacing USERNAME:
+[Editable draw.io file](docs/EduLink.drawio). Enrollment links User to Course. Django creates the completed lessons join table. A slot can have several cancelled bookings and at most one active booking.
+
+## PythonAnywhere
+
+1. Use the project source and a Python 3.12 virtual environment. Install requirements.txt. For SQLite hosting only, the MySQL driver can be omitted with `python -m pip install -r <(grep -v '^mysqlclient' requirements.txt)` in Bash.
+2. For a new installation create a private .env from .env.example with a fresh SECRET_KEY, HOSTED=1 and ALLOWED_HOSTS set to the assigned hostname without protocol. This selects SQLite, disables DEBUG and sets secure session and CSRF cookies. Use HTTPS.
+3. Run `python manage.py migrate`, then seed only for a new empty installation. Run `python manage.py collectstatic --noinput` and `python manage.py test`.
+4. Set the web app's virtual environment. Put the project directory on sys.path in the PythonAnywhere WSGI file, then import the Django application.
+
 ```python
 import sys
-sys.path.insert(0, '/home/USERNAME/EduLink')
+from pathlib import Path
+sys.path.insert(0, str(Path.home() / "EduLink"))
 from config.wsgi import application
 ```
-5. Reload the web app. Verify the homepage, admin, student booking and REST API over HTTPS. Fill in both URLs in docs/Documentation.md, commit and push. Share demo passwords separately. Do not upload the Git bundle to the repository.
+
+5. Reload and check the public catalogue and role-specific pages. Preserve the hosted database and environment during updates. The deployed directory was a file copy on 27 December 2026. A GitHub push alone does not update that copy.
