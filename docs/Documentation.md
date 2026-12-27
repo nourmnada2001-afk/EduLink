@@ -1,36 +1,57 @@
 # EduLink — An Integrated Educational Platform
+
 Islamic University of Gaza · Faculty of Information Technology  
-Advanced Web Programming (Django) · 2026–2027  
-Instructor: Eng. Alaa Emad Al-Hout  
-Student: Mohammed Mahmoud Abu Nada  
-University ID: 220232273  
-Website: [Add the live PythonAnywhere URL after deployment]  
-Source: https://github.com/nourmnada2001-afk/EduLink
+Advanced Web Programming (Django) · 2026–2027 · Eng. Alaa Emad Al-Hout
 
-## 1. Purpose
-EduLink connects self-paced learning with private tutoring. A student can finish a lesson independently or open the instructor’s calendar directly from the lesson. Course prices and hourly rates help students compare options.
+[Website](https://noorabunada.pythonanywhere.com/) · [GitHub](https://github.com/nourmnada2001-afk/EduLink) · [Setup and API examples](../README.md)
 
-## 2. Accounts and administration
-Registration creates a Django user and a linked student or tutor profile. Tutors enter their specialization and rate. An administrator selects profiles and runs Approve selected tutors. Until then, the tutor’s profile, courses and slots remain hidden from learners. Administrators manage categories and inspect courses, reviews and bookings. The navigation changes with the role. A custom decorator checks access and individual queries check ownership. Middleware updates last_activity.
+## From a lesson to a session
 
-## 3. Courses
-Visitors search titles, choose categories and page through six results at a time. Students can save courses in their current session. Enrollment is unique per student and course. Lessons have a unique order within a course, text and an optional recording link. The server checks prior lessons before allowing access. Progress is 100 times the number of distinct completed lessons divided by the current lesson count, or zero for an empty course. Tutors manage their own courses and lessons from the dashboard.
+A visitor can search published courses and inspect approved tutors. A student enrolls in a course, follows its ordered lessons and marks each completed lesson. The lesson page also links to its tutor's calendar. A student selects a future time and submits a note. The tutor sees the request in Bookings and confirms or declines it. After the session ends, the tutor marks it done and the student can leave one review.
 
-## 4. Scheduling
-Times use Asia/Gaza. The end must follow the start. For one tutor on one date, two intervals overlap when the existing start precedes the new end and the existing end follows the new start. Adjacent slots are valid. Slots with booking history are locked against edits. The booking service checks tutor approval, start time and occupancy inside a transaction. A unique slot and active flag pair prevents double booking. Cancellation clears the flag to NULL, preserving history.
+## Architecture
 
-| Current | Next | Actor and condition |
-|---|---|---|
-| Pending | Confirmed | Tutor |
-| Pending | Cancelled | Student or tutor |
-| Confirmed | Cancelled | Student or tutor before start |
-| Confirmed | Done | Tutor at or after the end |
+- **accounts** handles registration, sign-in, POST sign-out and profile updates. Tutor accounts start unapproved. A staff action approves selected tutor profiles. The Activity middleware records last_activity for authenticated profiles.
+- **courses** provides title search, category filtering and pages of six results. Students store favorites in the session. Tutors create, edit and delete their own courses and lessons. A lesson may have text and an optional recording URL.
+- **tutoring** manages Gaza-local availability, bookings and reviews. The dashboard shows courses, the booking count and Avg over ratings. The rating_stars filter formats the result.
+- **api** exposes DRF serializers and function-based endpoints. Course detail returns a lesson outline. The web lesson view checks enrollment and prior completion before returning full content.
 
-Other changes are rejected. A student can review their own completed booking once, with a score of 1–5. The dashboard uses Avg for ratings and displays booking and course counts.
+Django resolves named routes in config/urls.py. Function views render templates extending base.html with role-specific navigation and messages. Forms include CSRF tokens. The static stylesheet uses a flexible grid and a narrow-screen media query. Staff manage categories and inspect courses, bookings and reviews in the admin panel.
 
-## 5. Implementation and verification
-The accounts, courses, tutoring and api applications share Django ORM models. Function-based views render inherited templates with CSRF-protected forms. DRF provides two public course endpoints and a student booking endpoint. MySQL is configured for development. The PythonAnywhere configuration uses SQLite and disables debug. See README for setup, API examples and demo account generation.
-
-The automated suite checks role and ownership restrictions, tutor visibility, progress, slot validation, booking transitions, cancellation, reviews and REST responses. All ten tests passed locally with MySQL and separately with the SQLite hosting configuration. Live hosting still requires verification.
+## Data model
 
 ![Entity relationships](ERD.svg)
+
+[Editable diagram](EduLink.drawio). User is the Django authentication record. Profile is optional for staff. Enrollment is the explicit join between students and courses. Django generates a second join for completed lessons. Reviews link to a booking, so the student and tutor follow from that booking.
+
+## Rules and checks
+
+| Rule | Enforcement | Example automated test |
+|---|---|---|
+| BR-1 | published(), tutors() and reserve() require approved active tutors | test_hidden_tutor |
+| BR-2 | get_or_create and unique student/course pair | test_enrollment |
+| BR-3 | 100 × completed in course / total, rounded to two decimals. Empty courses return 0 | test_enrollment |
+| BR-4 | Start must be in the future and end must follow start | test_slot_validation |
+| BR-5 | Same tutor and date conflict if old start < new end and old end > new start. Adjacent slots are valid | test_slot_validation |
+| BR-6 | Atomic reservation, slot lock on MySQL and unique (slot, active). Cancellation sets active to NULL for reuse | test_cancel, test_late |
+| BR-7 | Booking.change reloads the booking inside a transaction and rejects all unlisted moves | test_lifecycle, test_session_boundaries_and_ownership |
+| BR-8 | Only the owner of a done booking can rate it once, from 1 to 5 | test_lifecycle |
+| BR-9 | login_required, role_required and StudentOnly check identity and role | test_nonstudent_access |
+| BR-10 | Course, lesson, availability and booking queries restrict records to the owner | test_lesson_ownership, test_api |
+
+| From | To | Who and when |
+|---|---|---|
+| pending | confirmed | Assigned tutor |
+| pending | cancelled | Student owner or assigned tutor |
+| confirmed | cancelled | Either participant before the start |
+| confirmed | done | Assigned tutor at or after the end |
+
+A slot with booking history cannot be edited. Done and cancelled are terminal states. A cancelled slot can receive another request only while its start remains in the future.
+
+## Verification on 27 December 2026
+
+- Hosted baseline from main at 3c60dab. Application and template fingerprints matched. The settings file matched after adding secure session and CSRF cookies. HOSTED=1 selects SQLite with DEBUG disabled. The existing ten tests passed in the hosting virtual environment on an isolated test database.
+- Without session cookies the live homepage, course list API and course 1 API returned 200. The booking API returned 403. The bookings web page redirected to login. The three demo accounts were active and the tutor was approved.
+- The review version adds the same cookie settings, fixes empty search results and expands the test suite to 20. All 20 passed using the SQLite hosting configuration, both in a separate workspace and in an isolated copy of f023adb in the PythonAnywhere virtual environment. Migration checks found no pending model changes. The review version requires separate deployment.
+- A previous run recorded ten passing tests on MySQL 8.4.13. The expanded suite still needs a MySQL run. The review environment lacked a server and the client development libraries. See README for the local setup.
+- The API creation tests used isolated data. The live catalogue contained seven courses and no recording URLs. Check the mobile layout, live student booking flow and future availability before the demonstration. No simultaneous booking load test was performed.
